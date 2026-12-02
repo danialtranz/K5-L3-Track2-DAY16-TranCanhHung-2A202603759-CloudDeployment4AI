@@ -1,0 +1,68 @@
+﻿Timestamp: 2026-12-02T09:28:18.2059010+07:00
+Identity: arn:aws:iam::873072308372:user/day16aw
+Account: 873072308372
+Region: us-east-1
+LAB_NAME: day16-2a202603759
+
+Observed AccessDeniedException with explicit deny in SCP:
+  arn:aws:organizations::710249944251:policy/o-mjd91clpy7/service_control_policy/p-q589lhj4
+
+Read-only probes (this run):
+--- cloudformation:ListStacks ---
+aws : 
+At line:16 char:3
++ $(aws cloudformation list-stacks --stack-status-filter CREATE_COMPLET ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+aws: [ERROR]: An error occurred (AccessDenied) when calling the ListStacks operation: User: 
+arn:aws:iam::873072308372:user/day16aw is not authorized to perform: cloudformation:ListStacks on resource: 
+arn:aws:cloudformation:us-east-1:873072308372:stack/*/* with an explicit deny in a service control policy: 
+arn:aws:organizations::710249944251:policy/o-mjd91clpy7/service_control_policy/p-q589lhj4
+
+--- ecr:DescribeRepositories ---
+aws : 
+At line:18 char:3
++ $(aws ecr describe-repositories --max-items 1 2>&1 | Out-String)
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the DescribeRepositories operation: User: 
+arn:aws:iam::873072308372:user/day16aw is not authorized to perform: ecr:DescribeRepositories on resource: 
+arn:aws:ecr:us-east-1:873072308372:repository/* with an explicit deny in a service control policy: 
+arn:aws:organizations::710249944251:policy/o-mjd91clpy7/service_control_policy/p-q589lhj4. Go to 
+https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/3alm27zhonoblca3photoapmq 
+for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 
+3alm27zhonoblca3photoapmq
+
+--- ecs:ListClusters ---
+aws : 
+At line:20 char:3
++ $(aws ecs list-clusters 2>&1 | Out-String)
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the ListClusters operation: User: 
+arn:aws:iam::873072308372:user/day16aw is not authorized to perform: ecs:ListClusters on resource: * with an explicit 
+deny in a service control policy: 
+arn:aws:organizations::710249944251:policy/o-mjd91clpy7/service_control_policy/p-q589lhj4
+
+--- secretsmanager:ListSecrets ---
+aws : 
+At line:22 char:3
++ $(aws secretsmanager list-secrets --max-results 1 2>&1 | Out-String)
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the ListSecrets operation: User: 
+arn:aws:iam::873072308372:user/day16aw is not authorized to perform: secretsmanager:ListSecrets with an explicit deny 
+in a service control policy: arn:aws:organizations::710249944251:policy/o-mjd91clpy7/service_control_policy/p-q589lhj4
+
+
+Earlier create-secret attempt (same SCP deny) blocked secretsmanager:CreateSecret
+on resource day16/day16-2a202603759/llm-api-key/gemini.
+SSM PutParameter was also denied by the same SCP.
