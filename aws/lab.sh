@@ -34,6 +34,20 @@ aw() {
   aws --region "$region" "$@"
 }
 
+# Native Windows AWS CLI cannot read Git Bash /tmp or /d/... paths.
+win_path() {
+  local path=$1
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -m "$path"
+  else
+    printf '%s\n' "$path"
+  fi
+}
+
+win_file_uri() {
+  printf 'file://%s\n' "$(win_path "$1")"
+}
+
 load_cli_state() {
   local account
   account=$(aw sts get-caller-identity --query Account --output text)
@@ -67,13 +81,13 @@ apply_stack() {
     role_flags=(--role-arn "$AWS_CLOUDFORMATION_ROLE_ARN")
   fi
   if [[ $# == 0 ]]; then
-    aw cloudformation create-stack --stack-name "$name" --template-body "file://$root/aws/infra.yaml" \
+    aw cloudformation create-stack --stack-name "$name" --template-body "$(win_file_uri "$root/aws/infra.yaml")" \
       --capabilities CAPABILITY_IAM --tags "Key=course,Value=day16" "Key=day16_owner,Value=$owner" \
       "${role_flags[@]+"${role_flags[@]}"}" --parameters "ParameterKey=StudentCidr,ParameterValue=$student_cidr"
     aw cloudformation wait stack-create-complete --stack-name "$name"
     return
   fi
-  aw cloudformation deploy --stack-name "$name" --template-file "$root/aws/infra.yaml" \
+  aw cloudformation deploy --stack-name "$name" --template-file "$(win_path "$root/aws/infra.yaml")" \
     --capabilities CAPABILITY_IAM --tags course=day16 "day16_owner=$owner" --no-fail-on-empty-changeset \
     "${role_flags[@]+"${role_flags[@]}"}" --parameter-overrides "StudentCidr=$student_cidr" "$@"
 }
@@ -198,18 +212,19 @@ case "$action" in
   deploy-tf|destroy-tf) terraform_lab ;;
   create-secret)
     umask 077
-    key_input=$(mktemp)
+    mkdir -p "$root/.states"
+    key_input="$root/.states/.llm_api_key.tmp"
     trap 'rm -f "$key_input"' EXIT
     python3 "$root/app/read_key.py" "$env_file" > "$key_input"
     aw secretsmanager create-secret --name "day16/$name/llm-api-key/$provider" \
-      --secret-string "file://$key_input" --tags Key=course,Value=day16 --query ARN --output text
+      --secret-string "$(win_file_uri "$key_input")" --tags Key=course,Value=day16 --query ARN --output text
     ;;
   endpoint) endpoint ;;
   verify)
     url=$(endpoint)
     DAY16_SERVICE_URL="$url" python3 "$root/app/smoke.py"
     ;;
-  logs) aw logs tail "/ecs/$name" --since 30m ;;
+  logs) MSYS2_ARG_CONV_EXCL='*' aw logs tail "/ecs/$name" --since 30m ;;
   destroy)
     load_cli_state
     state=$(stack_state)
